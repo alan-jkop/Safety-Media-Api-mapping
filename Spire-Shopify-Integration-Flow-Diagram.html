@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IT-Geeks | Spire ERP ↔ Shopify Integration Flow</title>
+<style>
+  :root {
+    --blue: #4094F5;
+    --navy: #1B3D63;
+    --deep: #0D1B2A;
+    --light-blue: #96C5F9;
+    --cyan: #3F96F7;
+    --off-white: #F5F7FA;
+    --dark-gray: #333333;
+    --shopify-bg: #1a1a2e;
+    --shopify-accent: #5e6ad2;
+    --shopify-text: #a5b4fc;
+    --shopify-card: #2d2d4a;
+    --green: #10b981;
+    --amber: #f59e0b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', Calibri, -apple-system, sans-serif;
+    background: var(--off-white);
+    color: var(--dark-gray);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .header {
+    background: var(--deep);
+    padding: 22px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .header-logo { display: flex; align-items: center; gap: 3px; }
+  .header-logo .it { color: var(--blue); font-weight: 800; font-size: 24px; }
+  .header-logo .geeks { color: #fff; font-weight: 800; font-size: 24px; }
+  .header-divider { width: 2px; height: 32px; background: var(--navy); margin: 0 8px; }
+  .header-text h1 { color: #fff; font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+  .header-text p { color: var(--light-blue); font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; margin-top: 3px; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 32px; }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 24px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .section-title {
+    color: var(--navy);
+    font-size: 16px;
+    font-weight: 700;
+    border-bottom: 3px solid var(--blue);
+    padding-bottom: 8px;
+    display: inline-block;
+    margin-bottom: 20px;
+  }
+  .section-title.amber { border-bottom-color: var(--amber); }
+
+  .section-desc { color: #64748b; font-size: 12px; margin-bottom: 16px; }
+
+  /* Architecture SVG */
+  .arch-svg { width: 100%; height: auto; display: block; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+  .tab-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 2px solid #e2e8f0;
+    background: #fff;
+    color: var(--navy);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .tab-btn:hover { border-color: var(--blue); background: rgba(64,148,245,0.04); }
+  .tab-btn.active { border-color: var(--blue); background: var(--blue); color: #fff; }
+
+  /* Badges */
+  .badges { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+  .badge {
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge-direction { color: #fff; }
+  .badge-mechanism { background: var(--navy); color: var(--light-blue); }
+  .badge-interval { background: var(--off-white); color: var(--dark-gray); border: 1px solid #e2e8f0; font-weight: 600; }
+
+  /* Endpoint Grid */
+  .endpoint-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 700px) { .endpoint-grid { grid-template-columns: 1fr; } }
+
+  .ep-card { border-radius: 10px; padding: 20px; }
+  .ep-card-spire { background: var(--deep); border: 1px solid var(--navy); }
+  .ep-card-shopify { background: var(--shopify-bg); border: 1px solid var(--shopify-card); }
+
+  .ep-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .ep-name { color: #fff; font-weight: 700; font-size: 14px; }
+  .ep-method {
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .ep-method-spire { background: var(--navy); color: var(--light-blue); }
+  .ep-method-shopify { background: var(--shopify-card); color: var(--shopify-text); }
+
+  .ep-url {
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 11px;
+    word-break: break-all;
+    line-height: 1.5;
+  }
+  .ep-url-spire { background: var(--navy); color: var(--light-blue); }
+  .ep-url-shopify { background: var(--shopify-card); color: var(--shopify-text); }
+
+  .ep-fields-label {
+    color: #94a3b8;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .ep-fields { display: flex; flex-wrap: wrap; gap: 4px; }
+  .field-tag {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-family: Consolas, 'Courier New', monospace;
+  }
+  .field-spire { background: rgba(64,148,245,0.15); color: var(--light-blue); }
+  .field-shopify { background: rgba(94,106,210,0.2); color: var(--shopify-text); }
+
+  /* Flow Bar */
+  .flow-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 12px 20px;
+    background: var(--off-white);
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+  }
+  .flow-label { color: var(--navy); font-weight: 600; font-size: 12px; }
+  .flow-arrow-r { color: var(--green); font-size: 20px; font-weight: 700; }
+  .flow-arrow-l { color: var(--amber); font-size: 20px; font-weight: 700; }
+  .flow-slash { color: #64748b; font-size: 10px; margin: 0 2px; }
+  .flow-via { color: #64748b; font-size: 11px; }
+  .flow-mw {
+    color: var(--navy);
+    font-weight: 700;
+    font-size: 12px;
+    background: #fff;
+    padding: 2px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--blue);
+  }
+  .flow-mech { color: var(--blue); font-weight: 700; font-size: 12px; }
+
+  /* Note */
+  .impl-note {
+    background: linear-gradient(135deg, rgba(27,61,99,0.03), rgba(64,148,245,0.05));
+    border-left: 4px solid var(--blue);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px;
+  }
+  .impl-note strong {
+    color: var(--navy);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .impl-note span { color: var(--dark-gray); font-size: 12px; }
+
+  /* Caveats Grid */
+  .caveats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .caveats-grid { grid-template-columns: 1fr; } }
+  .caveat {
+    background: var(--off-white);
+    border-radius: 8px;
+    padding: 14px 16px;
+    border: 1px solid #e2e8f0;
+  }
+  .caveat h4 { color: var(--navy); font-weight: 700; font-size: 12px; margin-bottom: 4px; }
+  .caveat p { color: #64748b; font-size: 11px; line-height: 1.55; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 24px 0 12px;
+    color: #94a3b8;
+    font-size: 10px;
+  }
+  .footer .it { color: var(--blue); font-weight: 700; }
+  .footer .geeks { color: var(--navy); font-weight: 700; }
+
+  /* Hidden panels */
+  .flow-panel { display: none; }
+  .flow-panel.active { display: block; }
+
+  /* Print */
+  @media print {
+    body { background: #fff; }
+    .card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-logo"><span class="it">it</span><span class="geeks">geeks</span></div>
+  <div class="header-divider"></div>
+  <div class="header-text">
+    <h1>Spire ERP ↔ Shopify Integration</h1>
+    <p>Two-Way Sync Flow Architecture</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- High-Level Architecture -->
+  <div class="card">
+    <h2 class="section-title">High-Level Architecture</h2>
+    <svg class="arch-svg" viewBox="0 0 900 260">
+      <!-- Spire -->
+      <rect x="20" y="30" width="220" height="200" rx="12" fill="#0D1B2A" stroke="#1B3D63" stroke-width="2"/>
+      <text x="130" y="62" text-anchor="middle" fill="#fff" font-size="15" font-weight="700" font-family="Segoe UI, sans-serif">SPIRE ERP</text>
+      <text x="130" y="82" text-anchor="middle" fill="#96C5F9" font-size="9" letter-spacing="1" font-family="Segoe UI, sans-serif">ON-PREMISES / CLOUD</text>
+      <rect x="40" y="96" width="180" height="22" rx="4" fill="#1B3D63"/>
+      <text x="130" y="111" text-anchor="middle" fill="#96C5F9" font-size="9" font-family="Consolas, monospace">REST API v2 · Port 10880</text>
+      <text x="130" y="138" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Segoe UI, sans-serif">Products · Customers</text>
+      <text x="130" y="153" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Segoe UI, sans-serif">Sales Orders · Inventory</text>
+      <text x="130" y="168" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Segoe UI, sans-serif">Pricing · Fulfillment</text>
+      <rect x="45" y="185" width="170" height="20" rx="4" fill="transparent" stroke="#4094F5" stroke-width="1"/>
+      <text x="130" y="199" text-anchor="middle" fill="#4094F5" font-size="8" font-weight="600" font-family="Segoe UI, sans-serif">SYSTEM OF RECORD</text>
+      <text x="130" y="222" text-anchor="middle" fill="#64748b" font-size="8" font-family="Segoe UI, sans-serif">HTTP Basic Auth · JSON</text>
+
+      <!-- Middleware -->
+      <rect x="320" y="30" width="260" height="200" rx="12" fill="#fff" stroke="#4094F5" stroke-width="2.5"/>
+      <rect x="320" y="30" width="260" height="36" rx="12" fill="#4094F5"/>
+      <rect x="320" y="50" width="260" height="16" fill="#4094F5"/>
+      <text x="450" y="55" text-anchor="middle" fill="#fff" font-size="14" font-weight="700" font-family="Segoe UI, sans-serif">MIDDLEWARE</text>
+      <text x="450" y="88" text-anchor="middle" fill="#1B3D63" font-size="10" font-weight="600" font-family="Segoe UI, sans-serif">Sync Engine</text>
+      <rect x="340" y="100" width="105" height="40" rx="6" fill="#F5F7FA" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="392" y="117" text-anchor="middle" fill="#1B3D63" font-size="9" font-weight="600" font-family="Segoe UI, sans-serif">⏱ Poller</text>
+      <text x="392" y="131" text-anchor="middle" fill="#64748b" font-size="8" font-family="Segoe UI, sans-serif">Spire → Shopify</text>
+      <rect x="455" y="100" width="105" height="40" rx="6" fill="#F5F7FA" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="507" y="117" text-anchor="middle" fill="#1B3D63" font-size="9" font-weight="600" font-family="Segoe UI, sans-serif">⚡ Webhooks</text>
+      <text x="507" y="131" text-anchor="middle" fill="#64748b" font-size="8" font-family="Segoe UI, sans-serif">Shopify → Spire</text>
+      <rect x="340" y="150" width="220" height="28" rx="6" fill="#F5F7FA" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="450" y="168" text-anchor="middle" fill="#1B3D63" font-size="9" font-weight="600" font-family="Segoe UI, sans-serif">🔄 Data Transformer + Conflict Resolver</text>
+      <rect x="340" y="186" width="220" height="28" rx="6" fill="#F5F7FA" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="450" y="204" text-anchor="middle" fill="#1B3D63" font-size="9" font-weight="600" font-family="Segoe UI, sans-serif">🗄️ Sync DB · ID Mapping · Audit Log</text>
+
+      <!-- Shopify -->
+      <rect x="660" y="30" width="220" height="200" rx="12" fill="#1a1a2e" stroke="#5e6ad2" stroke-width="2"/>
+      <text x="770" y="62" text-anchor="middle" fill="#fff" font-size="15" font-weight="700" font-family="Segoe UI, sans-serif">SHOPIFY</text>
+      <text x="770" y="82" text-anchor="middle" fill="#a5b4fc" font-size="9" letter-spacing="1" font-family="Segoe UI, sans-serif">CLOUD PLATFORM</text>
+      <rect x="680" y="96" width="180" height="22" rx="4" fill="#2d2d4a"/>
+      <text x="770" y="111" text-anchor="middle" fill="#a5b4fc" font-size="9" font-family="Consolas, monospace">Admin API · GraphQL + REST</text>
+      <text x="770" y="138" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Segoe UI, sans-serif">Products · Customers</text>
+      <text x="770" y="153" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Segoe UI, sans-serif">Orders · Fulfillments</text>
+      <text x="770" y="168" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="Segoe UI, sans-serif">Inventory · Webhooks</text>
+      <rect x="685" y="185" width="170" height="20" rx="4" fill="transparent" stroke="#5e6ad2" stroke-width="1"/>
+      <text x="770" y="199" text-anchor="middle" fill="#a5b4fc" font-size="8" font-weight="600" font-family="Segoe UI, sans-serif">STOREFRONT</text>
+      <text x="770" y="222" text-anchor="middle" fill="#64748b" font-size="8" font-family="Segoe UI, sans-serif">OAuth 2.0 · 40 req/min</text>
+
+      <!-- Arrows -->
+      <defs>
+        <marker id="arrowR" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#4094F5"/></marker>
+        <marker id="arrowL" markerWidth="10" markerHeight="7" refX="1" refY="3.5" orient="auto"><polygon points="10 0, 0 3.5, 10 7" fill="#f59e0b"/></marker>
+      </defs>
+      <line x1="240" y1="110" x2="318" y2="110" stroke="#4094F5" stroke-width="2.5" marker-end="url(#arrowR)"/>
+      <text x="279" y="103" text-anchor="middle" fill="#4094F5" font-size="7" font-weight="600" font-family="Segoe UI, sans-serif">POLL</text>
+      <line x1="582" y1="110" x2="658" y2="110" stroke="#4094F5" stroke-width="2.5" marker-end="url(#arrowR)"/>
+      <text x="620" y="103" text-anchor="middle" fill="#4094F5" font-size="7" font-weight="600" font-family="Segoe UI, sans-serif">PUSH</text>
+      <line x1="658" y1="140" x2="582" y2="140" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowL)"/>
+      <text x="620" y="155" text-anchor="middle" fill="#f59e0b" font-size="7" font-weight="600" font-family="Segoe UI, sans-serif">WEBHOOK</text>
+      <line x1="318" y1="140" x2="240" y2="140" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrowL)"/>
+      <text x="279" y="155" text-anchor="middle" fill="#f59e0b" font-size="7" font-weight="600" font-family="Segoe UI, sans-serif">WRITE</text>
+    </svg>
+  </div>
+
+  <!-- Data Model Sync Details -->
+  <div class="card">
+    <h2 class="section-title">Data Model Sync Details</h2>
+    <p class="section-desc">Select a data model to see the detailed endpoint mapping and sync flow.</p>
+
+    <div class="tabs" id="tabs"></div>
+    <div id="panels"></div>
+  </div>
+
+  <!-- Caveats -->
+  <div class="card">
+    <h2 class="section-title amber">⚠️ On-Premises Integration Caveats</h2>
+    <div class="caveats-grid">
+      <div class="caveat"><h4>No Webhooks from Spire</h4><p>Spire cannot push changes. Middleware must poll on a schedule, meaning sync is near-real-time (not instant) for outbound data.</p></div>
+      <div class="caveat"><h4>Network Access Required</h4><p>Middleware needs a secure route to the Spire server — VPN, static IP, or Spire Cloud hosting. Firewall rules must allow port 10880.</p></div>
+      <div class="caveat"><h4>No Modified-Since Filter</h4><p>Spire API lacks a native 'last changed' timestamp. Change detection requires hash comparison or custom UDF fields to track sync state.</p></div>
+      <div class="caveat"><h4>API User Permissions</h4><p>A dedicated Spire API user must be configured with read/write access to all modules being synced. Security settings apply identically to API and desktop.</p></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <span class="it">it</span><span class="geeks">geeks</span> · Shopify Platinum Partner · From Vision to Victory — We Power Your Growth
+  </div>
+</div>
+
+<script>
+const FLOWS = [
+  {
+    id: "products", label: "Products & Inventory", icon: "📦",
+    direction: "spire-to-shopify", dirLabel: "Spire → Shopify", dirColor: "#10b981",
+    mechanism: "Scheduled Polling", interval: "Every 5 min",
+    spire: { endpoint: "/inventory/items/", method: "GET", fields: ["partNo","description","whse","availableQty","onHandQty","sellPrice1-6","currentCost","upc"] },
+    shopify: { endpoint: "/products.json + /variants/{id}.json + /inventory_levels/set.json", method: "POST/PUT", fields: ["title","body_html","sku","price","compare_at_price","inventory_quantity","location_id","barcode"] },
+    notes: "Spire is the source of truth. Products, variants, pricing, and stock levels are pushed outbound. Middleware polls Spire for changes and creates/updates Shopify products accordingly."
+  },
+  {
+    id: "customers", label: "Customers", icon: "👥",
+    direction: "bidirectional", dirLabel: "Bi-directional ↔", dirColor: "#3F96F7",
+    mechanism: "Polling + Webhook", interval: "Poll 5 min + customers/create webhook",
+    spire: { endpoint: "/customers/", method: "GET/POST/PUT", fields: ["customerNo","name","email","phone","address","city","provState","country","postalCode","pricingType"] },
+    shopify: { endpoint: "/customers.json", method: "GET/POST/PUT", fields: ["first_name","last_name","email","phone","addresses[]","metafields","tags","tax_exempt"] },
+    notes: "New Shopify customers are pushed to Spire via webhook. Spire customer updates (address changes, pricing tier) are polled and pushed to Shopify. customerNo stored as Shopify metafield for ID mapping."
+  },
+  {
+    id: "orders", label: "Orders", icon: "🛒",
+    direction: "shopify-to-spire", dirLabel: "Shopify → Spire", dirColor: "#f59e0b",
+    mechanism: "Webhook-Driven", interval: "Real-time",
+    spire: { endpoint: "/sales/orders/ (POST)", method: "POST", fields: ["customer.customerNo","items[].inventory.partNo","items[].orderQty","items[].unitPrice","referenceNo","address","shipVia"] },
+    shopify: { endpoint: "Webhook: orders/create", method: "WEBHOOK", fields: ["order_number","line_items[]","customer","shipping_address","billing_address","financial_status","total_price","discount_codes"] },
+    notes: "Shopify fires orders/create webhook instantly. Middleware maps the Shopify customer to a Spire customerNo, maps line item SKUs to Spire partNo, and creates a Sales Order via POST. Shopify order_number stored as referenceNo."
+  },
+  {
+    id: "fulfillment", label: "Fulfillment & Shipping", icon: "🚚",
+    direction: "spire-to-shopify", dirLabel: "Spire → Shopify", dirColor: "#10b981",
+    mechanism: "Scheduled Polling", interval: "Every 5 min",
+    spire: { endpoint: "/sales/orders/{id} (status + tracking)", method: "GET", fields: ["status (O/P/S/C)","trackingNo","shipVia","shipDate","items[].shipQty"] },
+    shopify: { endpoint: "/fulfillments.json (POST)", method: "POST", fields: ["tracking_number","tracking_company","tracking_url","line_items[]","notify_customer"] },
+    notes: "When Spire ships an order (status changes to S), middleware detects the change and creates a Shopify fulfillment with tracking info. Shopify automatically notifies the customer."
+  },
+  {
+    id: "pricing", label: "Price Matrix (B2B)", icon: "💰",
+    direction: "spire-to-shopify", dirLabel: "Spire → Shopify", dirColor: "#10b981",
+    mechanism: "Scheduled Polling", interval: "Every 15 min",
+    spire: { endpoint: "/inventory/prices/", method: "GET", fields: ["customerNo","partNo","priceLevel","unitPrice","minQty","maxQty","startDate","endDate"] },
+    shopify: { endpoint: "/price_rules.json or B2B Catalogs (Plus only)", method: "POST/PUT", fields: ["price_rule.value","target_selection","entitled_product_ids","prerequisite_quantity_range","customer_segment_id"] },
+    notes: "Complex mapping. Spire's Price Matrix supports per-customer, per-product, per-quantity-break pricing. Shopify B2B catalogs (Plus only) or price rules + customer tags required. Phase 2 recommended."
+  },
+  {
+    id: "refunds", label: "Refunds & Returns", icon: "↩️",
+    direction: "shopify-to-spire", dirLabel: "Shopify → Spire", dirColor: "#f59e0b",
+    mechanism: "Webhook-Driven", interval: "Real-time",
+    spire: { endpoint: "/sales/orders/ (credit) or /inventory/adjustments/ + /post", method: "POST", fields: ["creditMemo fields","adjustment qty","GL account","items[].returnQty"] },
+    shopify: { endpoint: "Webhook: refunds/create", method: "WEBHOOK", fields: ["refund_line_items[]","transactions[]","restock","note","shipping.amount"] },
+    notes: "Phase 2. When a Shopify refund is issued, the webhook fires and middleware creates a credit memo or inventory adjustment in Spire. If restock is true, inventory quantities are adjusted in Spire as well."
+  }
+];
+
+function buildTabs() {
+  const container = document.getElementById('tabs');
+  FLOWS.forEach((f, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (i === 0 ? ' active' : '');
+    btn.textContent = f.icon + ' ' + f.label;
+    btn.setAttribute('data-id', f.id);
+    btn.onclick = () => selectFlow(f.id);
+    container.appendChild(btn);
+  });
+}
+
+function buildPanels() {
+  const container = document.getElementById('panels');
+  FLOWS.forEach((f, i) => {
+    const panel = document.createElement('div');
+    panel.className = 'flow-panel' + (i === 0 ? ' active' : '');
+    panel.id = 'panel-' + f.id;
+
+    const showRight = f.direction === 'spire-to-shopify' || f.direction === 'bidirectional';
+    const showLeft = f.direction === 'shopify-to-spire' || f.direction === 'bidirectional';
+
+    panel.innerHTML = `
+      <div class="badges">
+        <span class="badge badge-direction" style="background:${f.dirColor}">${f.dirLabel}</span>
+        <span class="badge badge-mechanism">${f.mechanism}</span>
+        <span class="badge badge-interval">⏱ ${f.interval}</span>
+      </div>
+
+      <div class="endpoint-grid">
+        <div class="ep-card ep-card-spire">
+          <div class="ep-header">
+            <span class="ep-name">Spire ERP</span>
+            <span class="ep-method ep-method-spire">${f.spire.method}</span>
+          </div>
+          <div class="ep-url ep-url-spire">/api/v2/companies/{co}${f.spire.endpoint}</div>
+          <div class="ep-fields-label">Key Fields</div>
+          <div class="ep-fields">${f.spire.fields.map(x => `<span class="field-tag field-spire">${x}</span>`).join('')}</div>
+        </div>
+        <div class="ep-card ep-card-shopify">
+          <div class="ep-header">
+            <span class="ep-name">Shopify</span>
+            <span class="ep-method ep-method-shopify">${f.shopify.method}</span>
+          </div>
+          <div class="ep-url ep-url-shopify">/admin/api/2026-01/${f.shopify.endpoint}</div>
+          <div class="ep-fields-label">Key Fields</div>
+          <div class="ep-fields">${f.shopify.fields.map(x => `<span class="field-tag field-shopify">${x}</span>`).join('')}</div>
+        </div>
+      </div>
+
+      <div class="flow-bar">
+        <span class="flow-label">Spire</span>
+        ${showRight ? '<span class="flow-arrow-r">→</span>' : ''}
+        ${f.direction === 'bidirectional' ? '<span class="flow-slash">/</span>' : ''}
+        ${showLeft ? '<span class="flow-arrow-l">←</span>' : ''}
+        <span class="flow-label">Shopify</span>
+        <span class="flow-via">via</span>
+        <span class="flow-mw">Middleware</span>
+        <span class="flow-via">using</span>
+        <span class="flow-mech">${f.mechanism}</span>
+      </div>
+
+      <div class="impl-note">
+        <strong>Implementation Note: </strong>
+        <span>${f.notes}</span>
+      </div>
+    `;
+    container.appendChild(panel);
+  });
+}
+
+function selectFlow(id) {
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-id') === id);
+  });
+  document.querySelectorAll('.flow-panel').forEach(p => {
+    p.classList.toggle('active', p.id === 'panel-' + id);
+  });
+}
+
+buildTabs();
+buildPanels();
+</script>
+</body>
+</html>
